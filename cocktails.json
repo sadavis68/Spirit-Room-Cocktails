@@ -234,7 +234,13 @@
     "nameStory": "",
     "source": "Whisky Advocate",
     "id": "capn-wheel",
-    "tastingEntries": [],
+    "tastingEntries": [
+      {
+        "date": "2026-12-10T01:17:37.933Z",
+        "note": "I made it for the first time and did not like it. Not sure, but I think it might be the cereal infused whiskey that did not work right.",
+        "rating": 1
+      }
+    ],
     "needs": [
       "crunch-infusion",
       "amaretto",
