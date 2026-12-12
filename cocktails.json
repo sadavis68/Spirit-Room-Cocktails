@@ -620,15 +620,24 @@
     "spirit": "None (vermouth + absinthe forward, low-ABV)",
     "ingredients": [
       "3 oz Dolin Blanc vermouth",
-      "½ oz absinthe",
+      "1/4  oz absinthe",
       "½ oz orgeat",
       "3-4 oz chilled soda water",
-      "Fresh mint garnish"
+      "Fresh mint garnish",
+      "1 oz Gin",
+      "Squeeze of fresh lemon"
     ],
     "method": "Add vermouth, absinthe, and orgeat to a highball glass, stir to combine. Fill glass with ice, top with soda water. Garnish with mint sprig.",
     "notes": "Created by Sother Teague, beverage director at Amor y Amargo (NYC). Dolin Blanc has 32 botanicals including hibiscus, basil, and cinnamon.",
     "nameStory": "Nautical greeting, named in honor of owner's niece Molly.",
     "source": "Magazine feature (image upload)",
+    "needs": [
+      "dolin-blanc",
+      "absinthe",
+      "orgeat",
+      "club-soda",
+      "mint"
+    ],
     "id": "ahoy-molly",
     "tastingEntries": [
       {
@@ -641,13 +650,6 @@
         "note": "Updated to add gin and cit back the absinthe and orgeat.",
         "rating": null
       }
-    ],
-    "needs": [
-      "dolin-blanc",
-      "absinthe",
-      "orgeat",
-      "club-soda",
-      "mint"
     ]
   },
   {
