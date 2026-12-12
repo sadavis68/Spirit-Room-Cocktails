@@ -975,7 +975,7 @@
       "name": "Club soda / soda water",
       "category": "Juices, Fruit & Mixers",
       "kind": "bought",
-      "status": "out",
+      "status": "low",
       "aliases": [
         "club soda",
         "soda water",
