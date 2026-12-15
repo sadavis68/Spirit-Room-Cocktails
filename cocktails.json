@@ -820,5 +820,84 @@
       "white-cranberry-juice",
       "oranges"
     ]
+  },
+  {
+    "name": "Maple Walnut Old Fashioned",
+    "category": "Old Fashioned Variations",
+    "status": "draft",
+    "spirit": "Bourbon",
+    "ingredients": [
+      "2 oz bourbon",
+      "¼ oz maple syrup",
+      "2 dashes walnut bitters",
+      "2 dashes orange bitters",
+      "Orange peel for garnish"
+    ],
+    "method": "Combine all ingredients in a mixing glass. Stir for about 30 seconds. Strain over a big ice cube in a rocks glass. Garnish with an orange peel.",
+    "notes": "Close cousin of Full Fathom Five (maple + walnut), but simpler: no Nocino and no smoked-maple bourbon. Untested here.",
+    "nameStory": "Working name. Needs a nautical name.",
+    "source": "Whisky Advocate, Winter 2026, p. 39 (cocktails beside a Dubai cheesecake dessert feature)",
+    "list": "potential",
+    "id": "maple-walnut-old-fashioned",
+    "tastingEntries": [],
+    "needs": [
+      "bourbon",
+      "maple-syrup",
+      "walnut-bitters",
+      "orange-bitters",
+      "oranges"
+    ]
+  },
+  {
+    "name": "Honey Whiskey Sour",
+    "category": "Bourbon & Rye Signatures",
+    "status": "draft",
+    "spirit": "Bourbon",
+    "ingredients": [
+      "2 oz bourbon",
+      "¾ oz honey",
+      "¾ oz lemon juice",
+      "1 egg white (or 4-5 dashes of Fee Foam as a substitute)",
+      "Grated nutmeg for garnish"
+    ],
+    "method": "Combine all ingredients in a cocktail shaker. Add ice and shake. Strain back into the small tin of the shaker, remove the ice, and shake again. Double strain into a coupe. Garnish with grated nutmeg.",
+    "notes": "Basically a Gold Rush with egg white. The source says plain honey, which doesn't dissolve well in a cold shaker. Your Honey mix could stand in, but its ratio isn't written down yet, so check how sweet it is first. Untested here.",
+    "nameStory": "Working name. Needs a nautical name.",
+    "source": "Whisky Advocate, Winter 2026, p. 39 (cocktails beside a Dubai cheesecake dessert feature)",
+    "list": "potential",
+    "id": "honey-whiskey-sour",
+    "tastingEntries": [],
+    "needs": [
+      "bourbon",
+      "lemons",
+      "foam-agent",
+      "nutmeg"
+    ]
+  },
+  {
+    "name": "Pistachio Boulevardier",
+    "category": "Bourbon & Rye Signatures",
+    "status": "draft",
+    "spirit": "Bourbon",
+    "ingredients": [
+      "1 oz bourbon",
+      "1 oz sweet vermouth",
+      "1 oz Campari",
+      "¼ oz pistachio syrup",
+      "Orange twist for garnish"
+    ],
+    "method": "Combine all ingredients in a mixing glass with ice. Stir for 30 seconds. Strain over a big ice cube in a rocks glass. Garnish with an orange twist.",
+    "notes": "Equal parts, so lighter on whiskey than the Roasted Duck Fat Boulevardier (2 oz). Pistachio syrup isn't in Bar Stock yet, and there's no recipe for it on the part of the page I was given. Untested here.",
+    "nameStory": "Working name; the pistachio echoes the pistachio cream in the cheesecake recipe on the same page. Needs a nautical name.",
+    "source": "Whisky Advocate, Winter 2026, p. 39 (cocktails beside a Dubai cheesecake dessert feature)",
+    "list": "potential",
+    "id": "pistachio-boulevardier",
+    "tastingEntries": [],
+    "needs": [
+      "bourbon",
+      "sweet-vermouth",
+      "campari",
+      "oranges"
+    ]
   }
 ]
