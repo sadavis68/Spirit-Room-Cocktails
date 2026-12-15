@@ -52,6 +52,7 @@
   input:focus, select:focus, textarea:focus { border-color: var(--gold); }
   #searchInput { flex: 1; min-width: 160px; }
   #categoryFilter { min-width: 150px; }
+  #listFilter { min-width: 190px; }
   button {
     font-family: var(--font-head); background: transparent; border: 1px solid var(--gold-dim);
     color: var(--gold-bright); padding: 9px 16px; border-radius: 4px; cursor: pointer;
@@ -92,7 +93,17 @@
   .field textarea { resize: vertical; font-size: 16px; }
   .field .hint { font-size: 12px; color: var(--text-faint); margin-top: 4px; font-style: italic; }
   .ingredient-row { display: flex; gap: 6px; margin-bottom: 6px; }
-  .ingredient-row input { flex: 1; }
+  .ingredient-row input { flex: 1; min-width: 0; }
+  .ingredient-row .ing-btn { padding: 6px 10px; min-width: 36px; }
+  .ingredient-row .ing-btn:disabled { opacity: 0.3; cursor: default; }
+  .ingredient-row .ing-btn:disabled:hover { background: transparent; }
+  /* One fraction style everywhere: typed 1/2 and the ½ character both render through this. */
+  .frac { white-space: nowrap; }
+  .frac sup, .frac sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; font-weight: inherit; }
+  .frac sup { top: -0.4em; }
+  .frac sub { top: 0.12em; }
+  .frac .fs { font-size: 0.8em; padding: 0 0.03em; }
+  .frac.mixed { margin-left: 0.08em; }
   #ingredientsList { margin-bottom: 6px; }
   .modal-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
   .modal-actions .left { display: flex; gap: 8px; }
@@ -191,6 +202,10 @@
 
 <div class="toolbar" id="toolbarCocktails">
   <input type="text" id="searchInput" placeholder="Search by name or ingredient…">
+  <select id="listFilter" aria-label="Which list">
+    <option value="menu">Menu Cocktails</option>
+    <option value="potential">Potential Cocktails</option>
+  </select>
   <select id="categoryFilter"><option value="">All Categories</option></select>
   <select id="statusFilter">
     <option value="">All Statuses</option>
@@ -281,7 +296,7 @@
   ];
 
   var cocktails = [];
-  var currentFilter = { search: "", category: "", status: "", avail: "" };
+  var currentFilter = { search: "", category: "", status: "", avail: "", list: "menu" };
   var settings = null; // { owner, repo, path, token }
   var currentSha = null; // sha of the file on GitHub, needed for updates
   var isSyncing = false;
@@ -301,6 +316,7 @@
   var modalRoot = document.getElementById("modalRoot");
   var searchInput = document.getElementById("searchInput");
   var categoryFilter = document.getElementById("categoryFilter");
+  var listFilter = document.getElementById("listFilter");
   var statusFilter = document.getElementById("statusFilter");
   var addBtn = document.getElementById("addBtn");
   var syncBtn = document.getElementById("syncBtn");
@@ -335,9 +351,51 @@
     var found = STATUS_OPTIONS.filter(function(o){ return o.value === s; })[0];
     return found ? found.label : "Draft";
   }
+  // ----- FRACTIONS BEGIN -----
+  // One look for every fraction. Typed fractions (1/2, 3/4, 1 1/2) are turned into the
+  // matching fraction character when a recipe is saved, and every fraction (typed or
+  // character) is drawn through the same small stacked style, so they always match.
+  var FRAC_PAIRS = [["1/2","½"],["1/3","⅓"],["2/3","⅔"],["1/4","¼"],["3/4","¾"],["1/5","⅕"],["2/5","⅖"],["3/5","⅗"],["4/5","⅘"],["1/6","⅙"],["5/6","⅚"],["1/8","⅛"],["3/8","⅜"],["5/8","⅝"],["7/8","⅞"]];
+  var FRAC_TO_GLYPH = {}, GLYPH_TO_FRAC = {}, FRAC_GLYPH_CLASS = "";
+  FRAC_PAIRS.forEach(function(p) { FRAC_TO_GLYPH[p[0]] = p[1]; GLYPH_TO_FRAC[p[1]] = p[0].split("/"); FRAC_GLYPH_CLASS += p[1]; });
+  var FRAC_NORM_MIXED = /(^|[^\d\/.])(\d+)[ \-]+(\d+)\/(\d+)(?![\d\/])/g;
+  var FRAC_NORM_SIMPLE = /(^|[^\d\/.])(\d+)\/(\d+)(?![\d\/])/g;
+  var FRAC_NORM_SPACED = new RegExp("(\\d)[ ]+([" + FRAC_GLYPH_CLASS + "])", "g");
+  var FRAC_TOKEN = new RegExp("(\\d+)?([" + FRAC_GLYPH_CLASS + "])|(^|[^\\d/.])(?:(\\d+)[ \\-]+)?(\\d+)/(\\d+)(?![\\d/])", "g");
+
+  function normalizeIngredient(s) {
+    var x = String(s == null ? "" : s);
+    x = x.replace(FRAC_NORM_MIXED, function(m, pre, whole, n, d) {
+      var g = FRAC_TO_GLYPH[n + "/" + d];
+      return g ? pre + whole + g : m;
+    });
+    x = x.replace(FRAC_NORM_SIMPLE, function(m, pre, n, d) {
+      var g = FRAC_TO_GLYPH[n + "/" + d];
+      return g ? pre + g : m;
+    });
+    x = x.replace(FRAC_NORM_SPACED, "$1$2");
+    return x.replace(/\s{2,}/g, " ");
+  }
+  function fractionHtml(whole, num, den) {
+    return (whole ? escapeHtml(whole) : "") +
+      '<span class="frac' + (whole ? " mixed" : "") + '"><sup>' + escapeHtml(num) + '</sup><span class="fs">⁄</span><sub>' + escapeHtml(den) + '</sub></span>';
+  }
+  function fracHtml(s) {
+    var x = normalizeIngredient(s), out = "", last = 0, m;
+    FRAC_TOKEN.lastIndex = 0;
+    while ((m = FRAC_TOKEN.exec(x))) {
+      var start = m.index, whole = "", num, den;
+      if (m[2]) { whole = m[1] || ""; num = GLYPH_TO_FRAC[m[2]][0]; den = GLYPH_TO_FRAC[m[2]][1]; }
+      else { start += (m[3] || "").length; whole = m[4] || ""; num = m[5]; den = m[6]; }
+      out += escapeHtml(x.slice(last, start)) + fractionHtml(whole, num, den);
+      last = m.index + m[0].length;
+    }
+    return out + escapeHtml(x.slice(last));
+  }
+  // ----- FRACTIONS END -----
   function menuStyleIngredient(s) {
     if (!s) return "";
-    var cleaned = s.replace(/^(optional\s+)?[\d¼½¾⅓⅔.\-\s]*\s*(oz|ounces?|dash(?:es)?|teaspoons?|tsp|tablespoons?|tbsp|cups?|drops?|pinch(?:es)?|splash(?:es)?|ml)\b\.?\s*(of\s+)?/i, "");
+    var cleaned = s.replace(/^(optional\s+)?[\d¼-¾⅐-⅞\/.\-\s]*\s*(oz|ounces?|dash(?:es)?|teaspoons?|tsp|tablespoons?|tbsp|cups?|drops?|pinch(?:es)?|splash(?:es)?|ml)\b\.?\s*(of\s+)?/i, "");
     cleaned = cleaned.trim();
     if (!cleaned) return s.trim();
     return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
@@ -781,6 +839,7 @@
   function computeUnlocks() {
     var map = {};
     cocktails.forEach(function(c) {
+      if (listOf(c) === "potential") return;   // the shopping list is about the menu, not drinks still being considered
       var a = availability(c);
       if (a && a.state === "missing" && a.missing.length === 1) map[a.missing[0].id] = (map[a.missing[0].id] || 0) + 1;
     });
@@ -1128,7 +1187,7 @@
         '<ul class="detail-ingredients">' + used.map(function(c) {
           var a = availability(c);
           var tag = a ? (a.state === "missing" ? '<span class="stock-state" style="color:var(--bad)">missing something</span>' : '<span class="stock-state" style="color:var(--ok)">ready</span>') : '';
-          return '<li>' + escapeHtml(c.name) + tag + '</li>';
+          return '<li>' + escapeHtml(c.name) + (listOf(c) === "potential" ? ' <span class="tag">potential</span>' : '') + tag + '</li>';
         }).join("") + '</ul>' :
         '<div class="hint">No cocktails use this yet. Link it from a cocktail\'s Edit screen, or use Auto-link from recipes.</div>') + '</div>';
     }
@@ -1345,16 +1404,37 @@
       '<button class="ghost" data-act="showholiday">Show holiday drinks</button></div>';
   }
 
+  function listOf(c) { return c && c.list === "potential" ? "potential" : "menu"; }
+
+  function updateListLabels() {
+    var nMenu = 0, nPot = 0;
+    cocktails.forEach(function(c) { if (listOf(c) === "potential") nPot++; else nMenu++; });
+    listFilter.options[0].textContent = "Menu Cocktails (" + nMenu + ")";
+    listFilter.options[1].textContent = "Potential Cocktails (" + nPot + ")";
+  }
+
+  function listNotesHtml(holidayN, potentialN) {
+    var html = "";
+    if (potentialN) {
+      html += '<div class="holiday-note">' + potentialN + (potentialN === 1 ? ' drink is' : ' drinks are') + ' on the Potential list.' +
+        '<button class="ghost" data-act="showpotential">Show Potential list</button></div>';
+    }
+    return html + holidayNoteHtml(holidayN);
+  }
+
   function renderCocktails() {
+    updateListLabels();
     if (isSyncing) {
       mainEl.innerHTML = '<div class="loading-msg">Uncorking the ledger…</div>';
       return;
     }
-    var holidayHidden = 0;
-    var hideHoliday = !currentFilter.category && !(currentFilter.search && currentFilter.search.trim());
-    var filtered = cocktails.filter(function(c) {
+    var curList = currentFilter.list === "potential" ? "potential" : "menu";
+    var searching = !!(currentFilter.search && currentFilter.search.trim());
+    // Holiday drinks stay tucked away on the Menu list unless a category is chosen or a search is active.
+    var hideHoliday = curList === "menu" && !currentFilter.category && !searching;
+    var holidayHidden = 0, otherListCount = 0;
+    function passes(c) {
       if (currentFilter.category && c.category !== currentFilter.category) return false;
-      if (hideHoliday && c.category === HOLIDAY_CATEGORY) { holidayHidden++; return false; }
       if (currentFilter.status && c.status !== currentFilter.status) return false;
       if (currentFilter.avail) {
         var av = availability(c);
@@ -1369,14 +1449,25 @@
         if (hay.indexOf(q) === -1) return false;
       }
       return true;
+    }
+    var filtered = [];
+    cocktails.forEach(function(c) {
+      if (!passes(c)) return;
+      if (listOf(c) !== curList) { if (curList === "menu") otherListCount++; return; }
+      if (hideHoliday && c.category === HOLIDAY_CATEGORY) { holidayHidden++; return; }
+      filtered.push(c);
     });
+    var listTotal = cocktails.filter(function(c) { return listOf(c) === curList; }).length;
 
     if (!cocktails.length) {
       mainEl.innerHTML = '<div class="empty-state">No cocktails yet. Add your first one to start the ledger.</div>';
       return;
     }
     if (!filtered.length) {
-      mainEl.innerHTML = buildCocktailBanners() + '<div class="empty-state">Nothing matches — try a different search or filter.</div>' + holidayNoteHtml(holidayHidden);
+      var emptyMsg = (curList === "potential" && !listTotal)
+        ? 'Nothing on the Potential list yet. Open any drink and tap “Move to Potential”, or add one with + Add Cocktail while this list is showing.'
+        : 'Nothing matches — try a different search or filter.';
+      mainEl.innerHTML = buildCocktailBanners() + '<div class="empty-state">' + emptyMsg + '</div>' + listNotesHtml(holidayHidden, otherListCount);
       return;
     }
 
@@ -1410,7 +1501,7 @@
       });
       html += '</div>';
     });
-    html += holidayNoteHtml(holidayHidden);
+    html += listNotesHtml(holidayHidden, otherListCount);
     mainEl.innerHTML = html;
 
     Array.prototype.forEach.call(mainEl.querySelectorAll(".card"), function(el) {
@@ -1428,7 +1519,7 @@
 
   function openDetailModal(c) {
     var rating = avgRating(c.tastingEntries);
-    var ingredientsHtml = (c.ingredients || []).map(function(i) { return "<li>" + escapeHtml(i) + "</li>"; }).join("");
+    var ingredientsHtml = (c.ingredients || []).map(function(i) { return "<li>" + fracHtml(i) + "</li>"; }).join("");
     var tastingHtml = (c.tastingEntries || []).slice().reverse().map(function(t) {
       var stars = t.rating ? starsHtml(t.rating) : "";
       var dateStr = t.date ? new Date(t.date).toLocaleDateString() : "";
@@ -1440,7 +1531,7 @@
         '<div class="modal">' +
           '<div class="modal-close-row"><button class="ghost" id="closeBtn">✕ Close</button></div>' +
           '<h2>' + escapeHtml(c.name || "Untitled") + '</h2>' +
-          '<div style="color:var(--text-dim);font-style:italic;margin-bottom:14px;">' + escapeHtml(c.category || "") + ' · ' + escapeHtml(statusLabel(c.status)) + '</div>' +
+          '<div style="color:var(--text-dim);font-style:italic;margin-bottom:14px;">' + escapeHtml(c.category || "") + ' · ' + escapeHtml(statusLabel(c.status)) + (listOf(c) === "potential" ? ' · Potential list' : '') + '</div>' +
           (c.spirit ? '<div class="detail-section"><div class="detail-label">Spirit</div><div class="detail-value">' + escapeHtml(c.spirit) + '</div></div>' : '') +
           '<div class="detail-section"><div class="detail-label">Ingredients</div><ul class="detail-ingredients">' + (ingredientsHtml || '<li style="color:var(--text-faint);">None listed</li>') + '</ul></div>' +
           stockCheckHtml(c) +
@@ -1457,7 +1548,7 @@
               '<button class="primary" id="addNoteBtn" style="margin-top:8px;">Add Note</button>' +
             '</div>' +
           '</div>' +
-          '<div class="modal-actions"><div class="left"><button id="editBtn">Edit</button><button class="danger" id="deleteBtn">Delete</button></div></div>' +
+          '<div class="modal-actions"><div class="left"><button id="editBtn">Edit</button><button id="moveBtn">' + (listOf(c) === "potential" ? "Move to Menu" : "Move to Potential") + '</button><button class="danger" id="deleteBtn">Delete</button></div></div>' +
         '</div>' +
       '</div>';
     modalRoot.innerHTML = html;
@@ -1465,6 +1556,10 @@
     document.getElementById("closeBtn").addEventListener("click", closeModal);
     document.getElementById("overlay").addEventListener("click", function(e) { if (e.target.id === "overlay") closeModal(); });
     document.getElementById("editBtn").addEventListener("click", function() { openEditModal(c); });
+    document.getElementById("moveBtn").addEventListener("click", function() {
+      moveCocktailToList(c.id, listOf(c) === "potential" ? "menu" : "potential");
+      closeModal();
+    });
     document.getElementById("deleteBtn").addEventListener("click", function() {
       if (confirm('Delete "' + (c.name || "this cocktail") + '" permanently?')) { deleteCocktail(c.id); closeModal(); }
     });
@@ -1490,16 +1585,27 @@
   }
 
   function openEditModal(existing) {
-    var c = existing || (currentFilter.category ? { category: currentFilter.category } : {});
+    var c = existing || {};
+    if (!existing) {
+      if (currentFilter.category) c.category = currentFilter.category;
+      if (currentFilter.list === "potential") c.list = "potential";   // new drinks join the list you're looking at
+    }
     var isNew = !existing;
     var ingredients = (c.ingredients || [""]).slice();
     if (!ingredients.length) ingredients = [""];
 
-    function ingredientsRowsHtml() {
-      return ingredients.map(function(val) {
-        return '<div class="ingredient-row"><input type="text" class="ingredient-input" value="' + escapeHtml(val) + '" placeholder="e.g. 2 oz bourbon"><button class="ghost removeIngBtn" type="button">✕</button></div>';
-      }).join("");
+    function ingredientRowHtml(val, placeholder) {
+      return '<div class="ingredient-row"><input type="text" class="ingredient-input" value="' + escapeHtml(val) + '" placeholder="' + escapeHtml(placeholder) + '">' +
+        '<button class="ghost ing-btn upIngBtn" type="button" aria-label="Move ingredient up" title="Move up">▲</button>' +
+        '<button class="ghost ing-btn downIngBtn" type="button" aria-label="Move ingredient down" title="Move down">▼</button>' +
+        '<button class="ghost ing-btn removeIngBtn" type="button" aria-label="Remove ingredient" title="Remove">✕</button></div>';
     }
+    function ingredientsRowsHtml() {
+      return ingredients.map(function(val) { return ingredientRowHtml(normalizeIngredient(val), "e.g. 2 oz bourbon"); }).join("");
+    }
+    var listOptionsHtml = [["menu", "Menu"], ["potential", "Potential"]].map(function(o) {
+      return '<option value="' + o[0] + '"' + (listOf(c) === o[0] ? " selected" : "") + '>' + o[1] + '</option>';
+    }).join("");
     var catOptionsHtml = CATEGORIES.map(function(cat) {
       return '<option value="' + escapeHtml(cat) + '"' + (c.category === cat ? " selected" : "") + '>' + escapeHtml(cat) + '</option>';
     }).join("");
@@ -1513,6 +1619,7 @@
           '<div class="modal-close-row"><button class="ghost" id="closeBtn">✕ Close</button></div>' +
           '<h2>' + (isNew ? "Add Cocktail" : "Edit Cocktail") + '</h2>' +
           '<div class="field"><label>Name</label><input type="text" id="f_name" value="' + escapeHtml(c.name || "") + '" placeholder="e.g. The Siren' + "'" + 's Call"></div>' +
+          '<div class="field"><label>List</label><select id="f_list">' + listOptionsHtml + '</select></div>' +
           '<div class="field"><label>Category</label><select id="f_category">' + catOptionsHtml + '</select></div>' +
           '<div class="field"><label>Status</label><select id="f_status">' + statusOptionsHtml + '</select></div>' +
           '<div class="field"><label>Spirit / Base</label><input type="text" id="f_spirit" value="' + escapeHtml(c.spirit || "") + '" placeholder="e.g. Bourbon, high-proof"></div>' +
@@ -1530,6 +1637,24 @@
     document.getElementById("closeBtn").addEventListener("click", closeModal);
     document.getElementById("overlay").addEventListener("click", function(e) { if (e.target.id === "overlay") closeModal(); });
 
+    function refreshIngredientButtons() {
+      var rows = document.querySelectorAll("#ingredientsList .ingredient-row");
+      Array.prototype.forEach.call(rows, function(row, i) {
+        row.querySelector(".upIngBtn").disabled = (i === 0);
+        row.querySelector(".downIngBtn").disabled = (i === rows.length - 1);
+      });
+    }
+    function moveIngredient(row, dir) {
+      var list = document.getElementById("ingredientsList");
+      var sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
+      if (!sib) return;
+      if (dir < 0) list.insertBefore(row, sib); else list.insertBefore(sib, row);
+      refreshIngredientButtons();
+      // keep focus on the same ingredient so repeated taps keep moving it
+      var primary = row.querySelector(dir < 0 ? ".upIngBtn" : ".downIngBtn");
+      var other = row.querySelector(dir < 0 ? ".downIngBtn" : ".upIngBtn");
+      (primary.disabled ? other : primary).focus();
+    }
     function bindIngredientButtons() {
       var list = document.getElementById("ingredientsList");
       Array.prototype.forEach.call(list.querySelectorAll(".removeIngBtn"), function(btn) {
@@ -1537,18 +1662,26 @@
           var row = btn.closest(".ingredient-row");
           if (list.querySelectorAll(".ingredient-row").length > 1) row.remove();
           else row.querySelector(".ingredient-input").value = "";
+          refreshIngredientButtons();
         };
       });
+      Array.prototype.forEach.call(list.querySelectorAll(".upIngBtn"), function(btn) {
+        btn.onclick = function() { moveIngredient(btn.closest(".ingredient-row"), -1); };
+      });
+      Array.prototype.forEach.call(list.querySelectorAll(".downIngBtn"), function(btn) {
+        btn.onclick = function() { moveIngredient(btn.closest(".ingredient-row"), 1); };
+      });
+      Array.prototype.forEach.call(list.querySelectorAll(".ingredient-input"), function(inp) {
+        inp.onchange = function() { inp.value = normalizeIngredient(inp.value.trim()); };
+      });
+      refreshIngredientButtons();
     }
     bindIngredientButtons();
     document.getElementById("addIngBtn").addEventListener("click", function() {
       var list = document.getElementById("ingredientsList");
-      var div = document.createElement("div");
-      div.className = "ingredient-row";
-      div.innerHTML = '<input type="text" class="ingredient-input" placeholder="e.g. ¼ oz lemon juice"><button class="ghost removeIngBtn" type="button">✕</button>';
-      list.appendChild(div);
+      list.insertAdjacentHTML("beforeend", ingredientRowHtml("", "e.g. ¼ oz lemon juice"));
       bindIngredientButtons();
-      div.querySelector("input").focus();
+      list.lastElementChild.querySelector("input").focus();
     });
 
     function currentIngredientLines() {
@@ -1560,7 +1693,7 @@
       var name = document.getElementById("f_name").value.trim();
       if (!name) { alert("Please give the cocktail a name."); return; }
       var ingredientInputs = document.querySelectorAll("#ingredientsList .ingredient-input");
-      var ingredientsOut = Array.prototype.map.call(ingredientInputs, function(inp) { return inp.value.trim(); }).filter(function(v) { return v.length > 0; });
+      var ingredientsOut = Array.prototype.map.call(ingredientInputs, function(inp) { return normalizeIngredient(inp.value.trim()); }).filter(function(v) { return v.length > 0; });
       var data = {
         name: name,
         category: document.getElementById("f_category").value,
@@ -1572,6 +1705,7 @@
         nameStory: document.getElementById("f_nameStory").value.trim(),
         source: document.getElementById("f_source").value.trim()
       };
+      if (document.getElementById("f_list").value === "potential") data.list = "potential";   // Menu is the default, so it isn't stored
       if (picker.active) {
         var known = getItemMap();
         var chosen = (isNew && !picker.state.touched) ? suggestFromLines(ingredientsOut).ids : picker.state.needs;
@@ -1599,6 +1733,13 @@
 
   function deleteCocktail(id) {
     cocktails = cocktails.filter(function(c) { return c.id !== id; });
+    render();
+    pushToGitHub();
+  }
+  function moveCocktailToList(id, list) {
+    var idx = cocktails.findIndex(function(c) { return c.id === id; });
+    if (idx < 0) return;
+    if (list === "potential") cocktails[idx].list = "potential"; else delete cocktails[idx].list;
     render();
     pushToGitHub();
   }
@@ -1663,6 +1804,7 @@
 
   searchInput.addEventListener("input", function() { currentFilter.search = searchInput.value; render(); });
   categoryFilter.addEventListener("change", function() { currentFilter.category = categoryFilter.value; render(); });
+  listFilter.addEventListener("change", function() { currentFilter.list = listFilter.value; render(); window.scrollTo(0, 0); });
   statusFilter.addEventListener("change", function() { currentFilter.status = statusFilter.value; render(); });
   availFilter.addEventListener("change", function() { currentFilter.avail = availFilter.value; render(); });
   addBtn.addEventListener("click", function() { openEditModal(null); });
@@ -1693,6 +1835,10 @@
     else if (act === "markgroup") markGroupIn(el.getAttribute("data-cat"));
     else if (act === "gostock") setView("stock", true);
     else if (act === "autolink") autoLinkAll();
+    else if (act === "showpotential") {
+      listFilter.value = "potential"; currentFilter.list = "potential";
+      render(); window.scrollTo(0, 0);
+    }
     else if (act === "showholiday") {
       categoryFilter.value = HOLIDAY_CATEGORY; currentFilter.category = HOLIDAY_CATEGORY;
       render(); window.scrollTo(0, 0);
