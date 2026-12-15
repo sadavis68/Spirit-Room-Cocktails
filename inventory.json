@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "seedRev": 2,
   "items": [
     {
       "id": "bourbon",
@@ -1341,6 +1342,48 @@
       ],
       "generic": false,
       "minor": true,
+      "notes": ""
+    },
+    {
+      "id": "aged-bourbon",
+      "name": "Well-aged bourbon (Eagle Rare 10 or similar)",
+      "category": "Whiskey",
+      "kind": "bought",
+      "status": "out",
+      "aliases": [
+        "eagle rare",
+        "well-aged bourbon",
+        "well aged bourbon",
+        "aged bourbon"
+      ],
+      "generic": false,
+      "minor": false,
+      "notes": ""
+    },
+    {
+      "id": "burnt-orange-syrup",
+      "name": "Burnt orange syrup",
+      "category": "House-Made",
+      "kind": "made",
+      "status": "out",
+      "aliases": [
+        "burnt orange syrup"
+      ],
+      "generic": false,
+      "minor": false,
+      "notes": "Broiled orange slices, brown sugar, vanilla. Keeps about 1 week refrigerated"
+    },
+    {
+      "id": "white-cranberry-juice",
+      "name": "White cranberry juice",
+      "category": "Juices, Fruit & Mixers",
+      "kind": "bought",
+      "status": "out",
+      "aliases": [
+        "white cranberry juice"
+      ],
+      "generic": false,
+      "minor": false,
       "notes": ""
     }
   ]
