@@ -1385,6 +1385,17 @@
       "generic": false,
       "minor": false,
       "notes": ""
+    },
+    {
+      "id": "pear-nectar-zs5ui",
+      "name": "Pear Nectar",
+      "category": "Juices, Fruit & Mixers",
+      "kind": "bought",
+      "status": "low",
+      "aliases": [],
+      "generic": false,
+      "minor": false,
+      "notes": ""
     }
   ]
 }
