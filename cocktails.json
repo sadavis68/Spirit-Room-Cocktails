@@ -789,5 +789,31 @@
       "oranges",
       "figs"
     ]
+  },
+  {
+    "name": "Band-Aid on a Bullet Wound",
+    "category": "Holiday",
+    "status": "draft",
+    "spirit": "Well-aged bourbon (Eagle Rare 10 or similar)",
+    "ingredients": [
+      "1½ oz Eagle Rare 10 year old (or other well-aged bourbon)",
+      "¾ oz burnt orange syrup",
+      "¾ oz fresh lemon juice",
+      "½ oz white cranberry juice",
+      "Burnt orange slice (garnish)"
+    ],
+    "method": "Shake all ingredients with ice 10-15 sec. Strain over one large cube in a rocks glass. Garnish with the burnt orange slice.",
+    "notes": "Created by Cami Buracker, Vault & Cellar (Middletown, Virginia). Burnt orange syrup: broil brown-sugar-coated orange slices ~5 min, simmer with brown sugar, water and vanilla 15 min; keeps ~1 week refrigerated (see prep-components). Untested here.",
+    "nameStory": "Original name from the recipe's creator. Nautical rename optional.",
+    "source": "Whisky Advocate, Winter 2026, \"Pucker Up\" (p. 20)",
+    "id": "band-aid-on-a-bullet-wound",
+    "tastingEntries": [],
+    "needs": [
+      "aged-bourbon",
+      "burnt-orange-syrup",
+      "lemons",
+      "white-cranberry-juice",
+      "oranges"
+    ]
   }
 ]

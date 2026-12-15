@@ -113,6 +113,8 @@
   .status-bar.ok { color: var(--gold); }
   .error-box { background: rgba(165,50,47,0.1); border: 1px solid var(--red-bright); color: var(--red-bright); padding: 10px 14px; border-radius: 4px; margin-bottom: 14px; font-size: 14px; }
 
+  .holiday-note { text-align: center; color: var(--text-faint); font-style: italic; font-size: 14px; margin: 22px 0 4px; }
+  .holiday-note button { margin-left: 10px; font-style: normal; }
   /* ---- Bar Stock ---- */
   .category-title { align-items: center; gap: 10px; }
   .toolbar.hidden { display: none; }
@@ -238,8 +240,11 @@
 
   var CATEGORIES = [
     "Old Fashioned Variations", "Bourbon & Rye Signatures", "Gin", "Rum",
-    "Tequila/Mezcal", "Vodka", "Aperitif/Lowball", "Tiki Cocktails"
+    "Tequila/Mezcal", "Vodka", "Aperitif/Lowball", "Tiki Cocktails", "Holiday"
   ];
+  // Holiday drinks stay out of the default list; they show only when "Holiday" is chosen
+  // in the category menu (or when searching, so a named drink is never hard to find).
+  var HOLIDAY_CATEGORY = "Holiday";
   var STATUS_OPTIONS = [
     { value: "finalized", label: "Finalized" },
     { value: "named", label: "Named" },
@@ -539,6 +544,7 @@
     ["bourbon", "Bourbon (everyday)", "Whiskey", "bought", "bourbon", "g", ""],
     ["bourbon-high-proof", "Bourbon, high-proof (100+)", "Whiskey", "bought", "high proof|100+ proof|100 proof", "", ""],
     ["wheated-bourbon", "Wheated bourbon", "Whiskey", "bought", "wheated|maker's mark|makers mark", "", ""],
+    ["aged-bourbon", "Well-aged bourbon (Eagle Rare 10 or similar)", "Whiskey", "bought", "eagle rare|well-aged bourbon|well aged bourbon|aged bourbon", "", "", 2],
     ["middle-west-wheat", "Middle West Cask Strength Wheat Whiskey", "Whiskey", "bought", "middle west|cask strength wheat|wheat whiskey", "", ""],
     ["jackson-purchase", "Jackson Purchase Full Proof bourbon", "Whiskey", "bought", "jackson purchase", "", ""],
     ["knob-creek-smoked-maple", "Knob Creek Smoked Maple bourbon", "Whiskey", "bought", "knob creek|smoked maple", "", ""],
@@ -591,6 +597,7 @@
     // House-made
     ["magic-syrup", "Magic Syrup", "House-Made", "made", "magic syrup", "", "Brown sugar, toasted coconut, butterscotch + vanilla extract"],
     ["demerara-syrup", "Demerara syrup", "House-Made", "made", "demerara syrup", "", ""],
+    ["burnt-orange-syrup", "Burnt orange syrup", "House-Made", "made", "burnt orange syrup", "", "Broiled orange slices, brown sugar, vanilla. Keeps about 1 week refrigerated", 2],
     ["honey-mix", "Honey mix", "House-Made", "made", "honey mix|honey syrup", "", ""],
     ["honey-pineapple-syrup", "Honey-pineapple syrup", "House-Made", "made", "honey pineapple syrup", "", "Keeps about 1 week"],
     ["lemon-simple-syrup", "Lemon simple syrup", "House-Made", "made", "lemon simple syrup", "", "Keeps about 2 weeks"],
@@ -606,6 +613,7 @@
     // Juices, fruit & mixers
     ["limes", "Limes", "Juices, Fruit & Mixers", "bought", "lime|limes|lime juice|lime wheel|lime wheels|lime wedge|lime wedges", "", ""],
     ["lemons", "Lemons", "Juices, Fruit & Mixers", "bought", "lemon|lemons|lemon juice|lemon peel|lemon twist|lemon wheel", "", ""],
+    ["white-cranberry-juice", "White cranberry juice", "Juices, Fruit & Mixers", "bought", "white cranberry juice", "", "", 2],
     ["oranges", "Oranges", "Juices, Fruit & Mixers", "bought", "orange|oranges|orange peel|orange twist|orange wheel|orange wheels|orange sail", "", ""],
     ["grapefruit", "Grapefruit (white)", "Juices, Fruit & Mixers", "bought", "grapefruit|grapefruit juice|white grapefruit juice", "", ""],
     ["grapefruit-soda", "Grapefruit soda (Squirt)", "Juices, Fruit & Mixers", "bought", "grapefruit soda|squirt", "", ""],
@@ -641,14 +649,29 @@
     ["crunch-cereal", "Cap'n Crunch cereal (garnish)", "Garnishes & Extras", "bought", "cap'n crunch cereal|crunch cereal|cereal", "m", ""]
   ];
 
+  // Bump SEED_REV whenever new rows (with a higher revision number) are added to SEED_ITEM_ROWS.
+  // Existing inventory files get just the new rows added once; deleted items are never resurrected.
+  var SEED_REV = 2;
+  function seedRowToItem(r) {
+    return {
+      id: r[0], name: r[1], category: r[2], kind: r[3], status: "out",
+      aliases: r[4] ? r[4].split("|") : [],
+      generic: r[5].indexOf("g") >= 0, minor: r[5].indexOf("m") >= 0, notes: r[6] || ""
+    };
+  }
   function buildSeedInventory() {
-    return SEED_ITEM_ROWS.map(function(r) {
-      return {
-        id: r[0], name: r[1], category: r[2], kind: r[3], status: "out",
-        aliases: r[4] ? r[4].split("|") : [],
-        generic: r[5].indexOf("g") >= 0, minor: r[5].indexOf("m") >= 0, notes: r[6] || ""
-      };
+    return SEED_ITEM_ROWS.map(seedRowToItem);
+  }
+  function topUpSeed(fileRev) {
+    var ids = {}, names = {}, added = 0;
+    inventory.forEach(function(i) { ids[i.id] = true; names[normText(i.name).trim()] = true; });
+    SEED_ITEM_ROWS.forEach(function(r) {
+      if ((r[7] || 1) <= fileRev) return;
+      if (ids[r[0]] || names[normText(r[1]).trim()]) return;
+      inventory.push(seedRowToItem(r)); added++;
     });
+    if (added) invChanged();
+    return added;
   }
   function normalizeItem(it) {
     return {
@@ -833,8 +856,11 @@
         var items = Array.isArray(parsed) ? parsed : (parsed && parsed.items);
         if (!Array.isArray(items)) throw new Error("Bar Stock file didn't contain a valid list");
         inventory = items.map(normalizeItem); invChanged();
+        var fileRev = (parsed && !Array.isArray(parsed) && parsed.seedRev) || 1;
+        if (fileRev < SEED_REV) topUpSeed(fileRev);
         invReady = true;
         saveInventoryCache();
+        if (fileRev < SEED_REV) scheduleInventoryPush();   // records the new seedRev (and any new items)
         return true;
       });
     }).catch(function(err) {
@@ -855,7 +881,7 @@
   }
   function createInventoryFile() {
     useSeedInventory();
-    var content = utf8ToBase64(JSON.stringify({ version: 1, items: inventory }, null, 2));
+    var content = utf8ToBase64(JSON.stringify({ version: 1, seedRev: SEED_REV, items: inventory }, null, 2));
     return fetch(githubUrl(inventoryPath()), {
       method: "PUT",
       headers: Object.assign({ "Content-Type": "application/json" }, githubHeaders()),
@@ -875,7 +901,7 @@
     });
   }
   function putInventory(retrying) {
-    var content = utf8ToBase64(JSON.stringify({ version: 1, items: inventory }, null, 2));
+    var content = utf8ToBase64(JSON.stringify({ version: 1, seedRev: SEED_REV, items: inventory }, null, 2));
     var payload = { message: "Update bar stock", content: content };
     if (invSha) payload.sha = invSha;
     return fetch(githubUrl(inventoryPath()), {
@@ -1313,13 +1339,22 @@
 
   // ---------- Rendering ----------
 
+  function holidayNoteHtml(n) {
+    if (!n) return "";
+    return '<div class="holiday-note">' + n + ' holiday ' + (n === 1 ? 'drink is' : 'drinks are') + ' tucked away.' +
+      '<button class="ghost" data-act="showholiday">Show holiday drinks</button></div>';
+  }
+
   function renderCocktails() {
     if (isSyncing) {
       mainEl.innerHTML = '<div class="loading-msg">Uncorking the ledger…</div>';
       return;
     }
+    var holidayHidden = 0;
+    var hideHoliday = !currentFilter.category && !(currentFilter.search && currentFilter.search.trim());
     var filtered = cocktails.filter(function(c) {
       if (currentFilter.category && c.category !== currentFilter.category) return false;
+      if (hideHoliday && c.category === HOLIDAY_CATEGORY) { holidayHidden++; return false; }
       if (currentFilter.status && c.status !== currentFilter.status) return false;
       if (currentFilter.avail) {
         var av = availability(c);
@@ -1341,7 +1376,7 @@
       return;
     }
     if (!filtered.length) {
-      mainEl.innerHTML = buildCocktailBanners() + '<div class="empty-state">Nothing matches — try a different search or filter.</div>';
+      mainEl.innerHTML = buildCocktailBanners() + '<div class="empty-state">Nothing matches — try a different search or filter.</div>' + holidayNoteHtml(holidayHidden);
       return;
     }
 
@@ -1375,6 +1410,7 @@
       });
       html += '</div>';
     });
+    html += holidayNoteHtml(holidayHidden);
     mainEl.innerHTML = html;
 
     Array.prototype.forEach.call(mainEl.querySelectorAll(".card"), function(el) {
@@ -1454,7 +1490,7 @@
   }
 
   function openEditModal(existing) {
-    var c = existing || {};
+    var c = existing || (currentFilter.category ? { category: currentFilter.category } : {});
     var isNew = !existing;
     var ingredients = (c.ingredients || [""]).slice();
     if (!ingredients.length) ingredients = [""];
@@ -1657,6 +1693,10 @@
     else if (act === "markgroup") markGroupIn(el.getAttribute("data-cat"));
     else if (act === "gostock") setView("stock", true);
     else if (act === "autolink") autoLinkAll();
+    else if (act === "showholiday") {
+      categoryFilter.value = HOLIDAY_CATEGORY; currentFilter.category = HOLIDAY_CATEGORY;
+      render(); window.scrollTo(0, 0);
+    }
   });
 
   var startView = (location.hash === "#stock") ? "stock" : "cocktails";
