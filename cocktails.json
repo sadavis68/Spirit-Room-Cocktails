@@ -900,5 +900,31 @@
       "campari",
       "oranges"
     ]
+  },
+  {
+    "name": "Pear Martini",
+    "category": "Vodka",
+    "status": "draft",
+    "spirit": "Vodka",
+    "ingredients": [
+      "2 oz pear vodka",
+      "1 oz pear nectar",
+      "½ oz St-Germain",
+      "¾ oz lemon juice",
+      "2 dashes orange bitters",
+      "Thin pear slice for garnish"
+    ],
+    "method": "Chill a coupe or martini glass. Shake all ingredients hard with ice for about 15 seconds. Double-strain into the glass. Garnish with a thin pear slice, dipped in lemon so it doesn't brown.",
+    "notes": "Pear vodka gives the most pear aroma; plain vodka with nectar is milder. No simple syrup on purpose: the nectar and St-Germain already sweeten it, and reviewers keep calling the syrup versions too sweet. Tune after tasting: too tart, add ¼ oz Honey mix; pear too faint, swap ¼ oz of the vodka for pear brandy. Untested here.",
+    "nameStory": "Working name. Needs a nautical name.",
+    "source": "Composite of published pear martinis (Taste of Home, My Bartender, Sur La Table, Chowhound, Tasting Table, Food52) rebalanced using reader reviews: no added simple syrup. Untested.",
+    "list": "potential",
+    "needs": [
+      "vodka",
+      "lemons",
+      "orange-bitters"
+    ],
+    "id": "pear-martini",
+    "tastingEntries": []
   }
 ]
