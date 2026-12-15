@@ -166,6 +166,11 @@
   .stock-li.in .sym { color: var(--ok); }
   .stock-li.low .sym { color: var(--warn); }
   .stock-li.out .sym { color: var(--bad); }
+  .stock-li.none .sym { color: var(--bad); }
+  .onhand-summary { margin-bottom: 8px; }
+  .onhand-summary.ready { color: var(--ok); }
+  .onhand-summary.missing { color: var(--bad); }
+  .onhand-summary .low { color: var(--warn); }
   .stock-state { margin-left: auto; font-size: 13px; color: var(--text-faint); font-style: italic; }
   .status-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   .status-dot.in { background: var(--ok); }
@@ -311,7 +316,7 @@
   var invInFlight = false;
   var invTimer = null;
   var currentView = "cocktails";
-  var stockFilter = { search: "", category: "", show: "" };
+  var stockFilter = { search: "", category: "", show: "", showPotential: false };
 
   var mainEl = document.getElementById("main");
   var modalRoot = document.getElementById("modalRoot");
@@ -821,7 +826,41 @@
 
   // ---------- Availability ----------
 
+  // ----- Potential drinks: checked live against what's on hand -----
+  // A Potential drink isn't linked to Bar Stock and adds nothing to it. Each ingredient line is matched
+  // by name to a Bar Stock item; a line with no match simply isn't on hand.
+  var FREE_INGREDIENT = /^(ice|crushed ice|cracked ice|(cold |hot |filtered )?water)\b/i;
+  function potentialRows(c) {
+    var rows = [];
+    (c.ingredients || []).forEach(function(line) {
+      var s = String(line || "").trim();
+      if (!s || /\boptional\b/i.test(s)) return;
+      var name = menuStyleIngredient(s);
+      if (FREE_INGREDIENT.test(name)) return;
+      rows.push({ line: s, name: name, items: matchLine(s) });
+    });
+    return rows;
+  }
+  function potentialAvailability(c) {
+    if (!invReady) return null;
+    var rows = potentialRows(c);
+    if (!rows.length) return null;
+    var missing = [], missingMinor = [], low = [], untracked = [], seen = {};
+    rows.forEach(function(r) {
+      if (!r.items.length) { untracked.push({ name: r.name }); return; }
+      r.items.forEach(function(it) {
+        if (seen[it.id]) return;
+        seen[it.id] = true;
+        if (it.status === "out") (it.minor ? missingMinor : missing).push(it);
+        else if (it.status === "low") low.push(it);
+      });
+    });
+    var gaps = missing.concat(untracked);
+    return { state: gaps.length ? "missing" : (missingMinor.length ? "almost" : "ready"), missing: gaps, missingMinor: missingMinor, low: low, untracked: untracked, rows: rows, potential: true };
+  }
+
   function availability(c) {
+    if (listOf(c) === "potential") return potentialAvailability(c);
     if (!invReady || !Array.isArray(c.needs) || !c.needs.length) return null;
     var map = getItemMap();
     var missing = [], missingMinor = [], low = [];
@@ -861,6 +900,7 @@
   }
   function stockCheckHtml(c) {
     if (!invReady) return "";
+    if (listOf(c) === "potential") return onHandHtml(c);
     var body;
     if (!Array.isArray(c.needs) || !c.needs.length) {
       body = '<div style="color:var(--text-faint);font-style:italic;">Not linked to your Bar Stock yet — tap Edit to link ingredients.</div>';
@@ -869,15 +909,42 @@
       var items = c.needs.map(function(id) { return map[id]; }).filter(Boolean);
       var order = { "out": 0, "low": 1, "in": 2 };
       items.sort(function(a, b) { return (order[a.status] - order[b.status]) || a.name.localeCompare(b.name); });
-      body = '<ul class="detail-ingredients">' + items.map(function(it) {
-        var sym = it.status === "in" ? "✓" : (it.status === "low" ? "◐" : "✕");
-        var lab = it.status === "in" ? (it.kind === "made" ? "made" : "in stock") : (it.status === "low" ? "running low" : (it.kind === "made" ? "need to make" : "out"));
-        return '<li class="stock-li ' + it.status + '"><span class="sym">' + sym + '</span> ' + escapeHtml(shortName(it)) +
-          (it.minor ? ' <span style="color:var(--text-faint);font-size:13px;">(garnish/extra)</span>' : '') +
-          '<span class="stock-state">' + lab + '</span></li>';
-      }).join("") + '</ul>';
+      body = '<ul class="detail-ingredients">' + items.map(stockLi).join("") + '</ul>';
     }
     return '<div class="detail-section"><div class="detail-label">Stock Check</div>' + body + '</div>';
+  }
+  function stockLi(it) {
+    var sym = it.status === "in" ? "✓" : (it.status === "low" ? "◐" : "✕");
+    var lab = it.status === "in" ? (it.kind === "made" ? "made" : "in stock") : (it.status === "low" ? "running low" : (it.kind === "made" ? "need to make" : "out"));
+    return '<li class="stock-li ' + it.status + '"><span class="sym">' + sym + '</span> ' + escapeHtml(shortName(it)) +
+      (it.minor ? ' <span style="color:var(--text-faint);font-size:13px;">(garnish/extra)</span>' : '') +
+      '<span class="stock-state">' + lab + '</span></li>';
+  }
+  // Potential drinks: an ingredient-by-ingredient look at what's on hand right now.
+  function onHandHtml(c) {
+    var a = potentialAvailability(c);
+    if (!a) return "";
+    var summary = a.state === "missing"
+      ? '<div class="onhand-summary missing">✕ Not yet — missing ' + escapeHtml(namesList(a.missing, 6)) + '</div>'
+      : '<div class="onhand-summary ready">✓ You can make this with what\'s on hand' +
+        (a.state === "almost" ? ' <span class="low">(no ' + escapeHtml(namesList(a.missingMinor, 3)) + ')</span>' : '') + '</div>';
+    var order = { "out": 0, "none": 0, "low": 1, "in": 2 };
+    var entries = [], seen = {};
+    a.rows.forEach(function(r) {
+      if (!r.items.length) {
+        entries.push({ o: 0, n: r.name, html: '<li class="stock-li none"><span class="sym">✕</span> ' + escapeHtml(r.name) + '<span class="stock-state">not in Bar Stock</span></li>' });
+        return;
+      }
+      r.items.forEach(function(it) {
+        if (seen[it.id]) return;
+        seen[it.id] = true;
+        entries.push({ o: order[it.status], n: it.name, html: stockLi(it) });
+      });
+    });
+    entries.sort(function(x, y) { return (x.o - y.o) || x.n.localeCompare(y.n); });
+    return '<div class="detail-section"><div class="detail-label">On Hand?</div>' + summary +
+      '<ul class="detail-ingredients">' + entries.map(function(e) { return e.html; }).join("") + '</ul>' +
+      '<div class="hint">Potential drinks aren\'t linked to Bar Stock and don\'t add to it. Anything not listed there counts as not on hand.</div></div>';
   }
 
   // ---------- Bar Stock persistence & sync ----------
@@ -1045,7 +1112,7 @@
     if (!invReady || !cocktails.length) return "";
     var html = "";
     var haveStock = inventory.some(function(i) { return i.status !== "out"; });
-    var unlinked = cocktails.filter(function(c) { return !Array.isArray(c.needs); }).length;
+    var unlinked = cocktails.filter(function(c) { return listOf(c) === "menu" && !Array.isArray(c.needs); }).length;
     if (!haveStock) {
       html += '<div class="banner"><span>Your Bar Stock is empty, so no drink can show as ready yet. Tell the ledger what is on your shelf.</span>' +
         '<button class="primary" data-act="gostock">Set up Bar Stock</button></div>';
@@ -1061,7 +1128,7 @@
   function autoLinkAll() {
     var n = 0;
     cocktails.forEach(function(c) {
-      if (Array.isArray(c.needs)) return;
+      if (listOf(c) === "potential" || Array.isArray(c.needs)) return;
       c.needs = suggestFromLines(c.ingredients || []).ids;
       n++;
     });
@@ -1075,7 +1142,36 @@
 
   // ---------- Bar Stock page ----------
 
+  // An item you're out of that only Potential drinks use stays off Bar Stock (and the shopping list).
+  // It reappears if you stock it, if a Menu drink uses it, when you search, or when you choose to show it.
+  function potentialOnly(it) {
+    if (it.status !== "out") return false;
+    var users = usedIn(it.id);
+    if (!users.length) return false;
+    return users.every(function(c) { return listOf(c) === "potential"; });
+  }
+  function stockHidden(it) {
+    return potentialOnly(it) && !stockFilter.showPotential && !(stockFilter.search && stockFilter.search.trim());
+  }
+  function shoppingNeed() {
+    return inventory.filter(function(i) { return i.status !== "in" && !potentialOnly(i); });
+  }
+  function potItemsNoteHtml() {
+    var hidden = inventory.filter(stockHidden).length;
+    if (hidden) {
+      return '<div class="holiday-note">' + hidden + ' item' + (hidden === 1 ? ' is' : 's are') + ' hidden: only Potential drinks use ' + (hidden === 1 ? 'it' : 'them') + ' and you\'re out.' +
+        '<button class="ghost" data-act="showpotitems">Show</button></div>';
+    }
+    var shown = stockFilter.showPotential ? inventory.filter(potentialOnly).length : 0;
+    if (shown) {
+      return '<div class="holiday-note">Showing ' + shown + ' item' + (shown === 1 ? '' : 's') + ' used only by Potential drinks.' +
+        '<button class="ghost" data-act="hidepotitems">Hide them</button></div>';
+    }
+    return "";
+  }
+
   function stockVisible(it) {
+    if (stockHidden(it)) return false;
     if (stockFilter.category && it.category !== stockFilter.category) return false;
     if (stockFilter.show === "need" && it.status === "in") return false;
     if (stockFilter.show === "out" && it.status !== "out") return false;
@@ -1096,8 +1192,8 @@
     }
     var y = window.pageYOffset || 0;
     var nIn = 0, nLow = 0, nOut = 0;
-    inventory.forEach(function(i) { if (i.status === "in") nIn++; else if (i.status === "low") nLow++; else nOut++; });
-    var linked = cocktails.filter(function(c) { return availability(c); });
+    inventory.forEach(function(i) { if (stockHidden(i)) return; if (i.status === "in") nIn++; else if (i.status === "low") nLow++; else nOut++; });
+    var linked = cocktails.filter(function(c) { return listOf(c) === "menu" && availability(c); });
     var ready = linked.filter(function(c) { return availability(c).state !== "missing"; }).length;
     var unlocks = computeUnlocks();
 
@@ -1109,7 +1205,7 @@
 
     var visible = inventory.filter(stockVisible);
     if (!visible.length) {
-      mainEl.innerHTML = html + '<div class="empty-state">Nothing matches that search or filter.</div>';
+      mainEl.innerHTML = html + '<div class="empty-state">Nothing matches that search or filter.</div>' + potItemsNoteHtml();
       return;
     }
     var byCat = {};
@@ -1120,16 +1216,18 @@
       var items = byCat[cat];
       if (!items || !items.length) return;
       items.sort(function(a, b) { return a.name.localeCompare(b.name); });
-      var all = inventory.filter(function(i) { return i.category === cat; });
+      var all = inventory.filter(function(i) { return i.category === cat && !stockHidden(i); });
       var inCount = all.filter(function(i) { return i.status !== "out"; }).length;
       var anyNotIn = items.some(function(i) { return i.status !== "in"; });
       html += '<div class="category-group">';
       html += '<div class="category-title"><span>' + escapeHtml(cat) + ' <span class="category-count">' + inCount + ' of ' + all.length + ' on hand</span></span>' +
         (anyNotIn ? '<button class="ghost" data-act="markgroup" data-cat="' + escapeHtml(cat) + '">Mark all in</button>' : '') + '</div>';
       items.forEach(function(it) {
-        var used = usedIn(it.id).length;
+        var usedAll = usedIn(it.id);
+        var used = usedAll.filter(function(c) { return listOf(c) === "menu"; }).length;
         var meta = [];
         if (used) meta.push('in ' + used + (used === 1 ? ' drink' : ' drinks'));
+        else if (usedAll.length) meta.push('only in Potential drinks');
         if (it.status === "out" && unlocks[it.id]) meta.push('<span class="unlock">unlocks ' + unlocks[it.id] + (unlocks[it.id] === 1 ? ' drink' : ' drinks') + '</span>');
         if (it.notes) meta.push(escapeHtml(it.notes));
         html += '<div class="stock-row ' + it.status + '">' +
@@ -1145,7 +1243,7 @@
       });
       html += '</div>';
     });
-    mainEl.innerHTML = html;
+    mainEl.innerHTML = html + potItemsNoteHtml();
     window.scrollTo(0, y);
   }
 
@@ -1251,7 +1349,7 @@
 
   function buildShoppingText() {
     var unl = computeUnlocks();
-    var need = inventory.filter(function(i) { return i.status !== "in"; });
+    var need = shoppingNeed();
     if (!need.length) return "";
     function section(kind, title) {
       var items = need.filter(function(i) { return i.kind === kind; });
@@ -1278,7 +1376,7 @@
 
   function openShoppingModal() {
     var text = buildShoppingText();
-    var count = inventory.filter(function(i) { return i.status !== "in"; }).length;
+    var count = shoppingNeed().length;
     modalRoot.innerHTML =
       '<div class="modal-overlay" id="overlay"><div class="modal">' +
         '<div class="modal-close-row"><button class="ghost" id="closeBtn">✕ Close</button></div>' +
@@ -1305,7 +1403,7 @@
     var allBtn = document.getElementById("stockAllBtn");
     if (allBtn) allBtn.addEventListener("click", function() {
       if (!confirm("Mark all " + count + " listed items as in stock? Do this after you've shopped and made your prep items.")) return;
-      inventory.forEach(function(i) { i.status = "in"; });
+      shoppingNeed().forEach(function(i) { i.status = "in"; });
       closeModal();
       render();
       scheduleInventoryPush();
@@ -1638,7 +1736,8 @@
           '<div class="field"><label>Status</label><select id="f_status">' + statusOptionsHtml + '</select></div>' +
           '<div class="field"><label>Spirit / Base</label><input type="text" id="f_spirit" value="' + escapeHtml(c.spirit || "") + '" placeholder="e.g. Bourbon, high-proof"></div>' +
           '<div class="field"><label>Ingredients</label><div id="ingredientsList">' + ingredientsRowsHtml() + '</div><button class="ghost" id="addIngBtn" type="button">+ Add Ingredient</button></div>' +
-          '<div class="field"><label>Linked Bar Stock items</label><div id="needsBox"></div></div>' +
+          '<div class="field" id="needsField"><label>Linked Bar Stock items</label><div id="needsBox"></div></div>' +
+          '<div class="field" id="potNeedsHint" style="display:none;"><label>Bar Stock</label><div class="hint">Potential drinks aren\'t linked to Bar Stock and don\'t add to it. Open the drink to see whether you can make it with what\'s on hand.</div></div>' +
           '<div class="field"><label>Method</label><textarea id="f_method" rows="3" placeholder="Stir / shake / build instructions…">' + escapeHtml(c.method || "") + '</textarea></div>' +
           '<div class="field"><label>Notes</label><textarea id="f_notes" rows="3" placeholder="Tips, variations, adjustments…">' + escapeHtml(c.notes || "") + '</textarea></div>' +
           '<div class="field"><label>Name Story</label><textarea id="f_nameStory" rows="2" placeholder="Meaning behind the name, who it' + "'" + 's for, etc.">' + escapeHtml(c.nameStory || "") + '</textarea></div>' +
@@ -1702,6 +1801,13 @@
       return Array.prototype.map.call(document.querySelectorAll("#ingredientsList .ingredient-input"), function(inp) { return inp.value.trim(); }).filter(Boolean);
     }
     var picker = setupNeedsPicker(c, !isNew, currentIngredientLines);
+    function syncNeedsVisibility() {
+      var pot = document.getElementById("f_list").value === "potential";
+      document.getElementById("needsField").style.display = pot ? "none" : "";
+      document.getElementById("potNeedsHint").style.display = pot ? "" : "none";
+    }
+    document.getElementById("f_list").addEventListener("change", syncNeedsVisibility);
+    syncNeedsVisibility();
 
     document.getElementById("saveBtn").addEventListener("click", function() {
       var name = document.getElementById("f_name").value.trim();
@@ -1720,9 +1826,15 @@
         source: document.getElementById("f_source").value.trim()
       };
       if (document.getElementById("f_list").value === "potential") data.list = "potential";   // Menu is the default, so it isn't stored
-      if (picker.active) {
+      var wasPotential = !isNew && listOf(c) === "potential";
+      if (data.list === "potential") {
+        // Not linked to Bar Stock. Keep the stored links fresh in case it moves to the Menu later.
+        if (invReady) data.needs = suggestFromLines(ingredientsOut).ids;
+        else if (Array.isArray(c.needs)) data.needs = c.needs.slice();
+      } else if (picker.active) {
         var known = getItemMap();
-        var chosen = (isNew && !picker.state.touched) ? suggestFromLines(ingredientsOut).ids : picker.state.needs;
+        var refresh = (isNew || wasPotential) && !picker.state.touched;
+        var chosen = refresh ? suggestFromLines(ingredientsOut).ids : picker.state.needs;
         data.needs = chosen.filter(function(id, i) { return known[id] && chosen.indexOf(id) === i; });
       } else if (Array.isArray(c.needs)) {
         data.needs = c.needs.slice();
@@ -1754,7 +1866,11 @@
     var idx = cocktails.findIndex(function(c) { return c.id === id; });
     if (idx < 0) return;
     var name = cocktails[idx].name || "Cocktail";
-    if (list === "potential") cocktails[idx].list = "potential"; else delete cocktails[idx].list;
+    if (list === "potential") cocktails[idx].list = "potential";
+    else {
+      delete cocktails[idx].list;
+      if (!Array.isArray(cocktails[idx].needs) && invReady) cocktails[idx].needs = suggestFromLines(cocktails[idx].ingredients || []).ids;
+    }
     render();
     pushToGitHub().then(function(ok) {
       if (ok) setStatus("Moved \u201c" + name + "\u201d to the " + (list === "potential" ? "Potential" : "Menu") + " list.", "ok");
@@ -1862,6 +1978,8 @@
     else if (act === "markgroup") markGroupIn(el.getAttribute("data-cat"));
     else if (act === "gostock") setView("stock", true);
     else if (act === "autolink") autoLinkAll();
+    else if (act === "showpotitems") { stockFilter.showPotential = true; render(); }
+    else if (act === "hidepotitems") { stockFilter.showPotential = false; render(); }
     else if (act === "showpotential") {
       listFilter.value = "potential"; currentFilter.list = "potential";
       render(); window.scrollTo(0, 0);
