@@ -106,7 +106,8 @@
   .frac.mixed { margin-left: 0.08em; }
   #ingredientsList { margin-bottom: 6px; }
   .modal-actions { display: flex; justify-content: space-between; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
-  .modal-actions .left { display: flex; gap: 8px; }
+  .modal-actions .left { display: flex; gap: 8px; flex-wrap: wrap; }
+  #moveCatSelect { max-width: 200px; font-size: 14px; padding: 8px 10px; }
   .detail-section { margin-bottom: 16px; }
   .detail-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); margin-bottom: 4px; }
   .detail-value { color: var(--text); white-space: pre-wrap; }
@@ -1517,6 +1518,13 @@
 
   function closeModal() { modalRoot.innerHTML = ""; }
 
+  function moveCatSelectHtml(c) {
+    var opts = CATEGORIES.filter(function(cat) { return cat !== c.category; }).map(function(cat) {
+      return '<option value="' + escapeHtml(cat) + '">' + escapeHtml(cat) + '</option>';
+    }).join("");
+    return '<select id="moveCatSelect" aria-label="Move to another category"><option value="">Move to category…</option>' + opts + '</select>';
+  }
+
   function openDetailModal(c) {
     var rating = avgRating(c.tastingEntries);
     var ingredientsHtml = (c.ingredients || []).map(function(i) { return "<li>" + fracHtml(i) + "</li>"; }).join("");
@@ -1548,7 +1556,7 @@
               '<button class="primary" id="addNoteBtn" style="margin-top:8px;">Add Note</button>' +
             '</div>' +
           '</div>' +
-          '<div class="modal-actions"><div class="left"><button id="editBtn">Edit</button><button id="moveBtn">' + (listOf(c) === "potential" ? "Move to Menu" : "Move to Potential") + '</button><button class="danger" id="deleteBtn">Delete</button></div></div>' +
+          '<div class="modal-actions"><div class="left"><button id="editBtn">Edit</button><button id="moveBtn">' + (listOf(c) === "potential" ? "Move to Menu" : "Move to Potential") + '</button>' + moveCatSelectHtml(c) + '<button class="danger" id="deleteBtn">Delete</button></div></div>' +
         '</div>' +
       '</div>';
     modalRoot.innerHTML = html;
@@ -1558,6 +1566,12 @@
     document.getElementById("editBtn").addEventListener("click", function() { openEditModal(c); });
     document.getElementById("moveBtn").addEventListener("click", function() {
       moveCocktailToList(c.id, listOf(c) === "potential" ? "menu" : "potential");
+      closeModal();
+    });
+    document.getElementById("moveCatSelect").addEventListener("change", function(e) {
+      var cat = e.target.value;
+      if (!cat) return;
+      moveCocktailToCategory(c.id, cat);
       closeModal();
     });
     document.getElementById("deleteBtn").addEventListener("click", function() {
@@ -1739,9 +1753,22 @@
   function moveCocktailToList(id, list) {
     var idx = cocktails.findIndex(function(c) { return c.id === id; });
     if (idx < 0) return;
+    var name = cocktails[idx].name || "Cocktail";
     if (list === "potential") cocktails[idx].list = "potential"; else delete cocktails[idx].list;
     render();
-    pushToGitHub();
+    pushToGitHub().then(function(ok) {
+      if (ok) setStatus("Moved \u201c" + name + "\u201d to the " + (list === "potential" ? "Potential" : "Menu") + " list.", "ok");
+    });
+  }
+  function moveCocktailToCategory(id, cat) {
+    var idx = cocktails.findIndex(function(c) { return c.id === id; });
+    if (idx < 0 || !cat) return;
+    var name = cocktails[idx].name || "Cocktail";
+    cocktails[idx].category = cat;
+    render();
+    pushToGitHub().then(function(ok) {
+      if (ok) setStatus("Moved \u201c" + name + "\u201d to " + cat + ".", "ok");
+    });
   }
   function addTastingNote(id, note, rating) {
     var idx = cocktails.findIndex(function(c) { return c.id === id; });
