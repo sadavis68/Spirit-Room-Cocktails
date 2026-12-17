@@ -191,7 +191,7 @@
       "name": "White rum",
       "category": "Other Spirits",
       "kind": "bought",
-      "status": "out",
+      "status": "in",
       "aliases": [
         "white rum",
         "silver rum"
