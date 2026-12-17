@@ -1378,7 +1378,7 @@
       "name": "White cranberry juice",
       "category": "Juices, Fruit & Mixers",
       "kind": "bought",
-      "status": "out",
+      "status": "in",
       "aliases": [
         "white cranberry juice"
       ],
