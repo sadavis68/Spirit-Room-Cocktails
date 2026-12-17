@@ -1349,7 +1349,7 @@
       "name": "Well-aged bourbon (Eagle Rare 10 or similar)",
       "category": "Whiskey",
       "kind": "bought",
-      "status": "out",
+      "status": "low",
       "aliases": [
         "eagle rare",
         "well-aged bourbon",
