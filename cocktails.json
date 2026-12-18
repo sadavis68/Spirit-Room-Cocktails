@@ -908,16 +908,16 @@
     "spirit": "Vodka",
     "ingredients": [
       "2 oz vodka",
-      "1 oz pear nectar",
+      "1½ oz pear nectar",
       "¾ oz pear liqueur (Rothman & Winter Orchard Pear or Mathilde Poire)",
-      "¾ oz lemon juice",
+      "¼ oz lemon juice",
       "2 dashes orange bitters",
       "Thin pear slice for garnish"
     ],
     "method": "Chill a coupe or martini glass. Shake all ingredients hard with ice for about 15 seconds. Double-strain into the glass. Garnish with a thin pear slice, dipped in lemon so it doesn't brown.",
-    "notes": "No pear vodka: the pear comes from the pear liqueur plus the nectar, over plain vodka. No simple syrup either, since the nectar and liqueur already sweeten it and a reviewer of a popular version found even ½ oz of simple syrup too sweet. Tune after tasting: too tart, add ¼ oz Honey mix; pear too faint, swap ¼ oz of the vodka for Poire Williams eau-de-vie. On-hand version, no pear liqueur: 2 oz vodka, 1½ oz pear nectar, ½ oz St-Germain, ¾ oz lemon juice, 2 dashes orange bitters; same method. For more pear, muddle 2 thin slices of ripe pear in the shaker first and double-strain. Untested here.",
+    "notes": "Tasted v1 (1 oz nectar, ¾ oz lemon): way too sour, and the pear was lost. v2 cuts the lemon to ¼ oz and raises the nectar to 1½ oz, since pear is subtle and needs far less acid than a typical sour. No pear vodka and no simple syrup: the pear comes from the nectar and pear liqueur over plain vodka. Tune v2 by taste: lemon is the dial, so add it a barspoon at a time if it's too sweet. If the pear is still faint, swap ¼ oz of the vodka for Poire Williams eau-de-vie, or muddle 2 thin slices of ripe pear in the shaker and double-strain. Version without pear liqueur: 2 oz vodka, 1½ oz pear nectar, ½ oz St-Germain, ¼ oz lemon juice, 2 dashes orange bitters; same method. v2 untested here.",
     "nameStory": "Sea glass is bottle glass worn smooth and frosted by years in the surf, and the old lore calls it mermaids' tears, shed for lost sailors. The pear nectar gives this martini a soft, cloudy pale-gold look like frosted sea glass, and a pear is the shape of a teardrop.",
-    "source": "Composite of published pear martinis (Taste of Home, My Bartender, Sur La Table, Chowhound, Tasting Table, Food52), with plain vodka plus pear liqueur in place of pear vodka. Liqueur proportion borrowed from Rothman & Winter's Bartlett Pear Collins. Untested.",
+    "source": "Composite of published pear martinis (Taste of Home, My Bartender, Sur La Table, Chowhound, Tasting Table, Food52), with plain vodka plus pear liqueur in place of pear vodka. Liqueur proportion borrowed from Rothman & Winter's Bartlett Pear Collins. v1 tasted (too sour); v2 untested.",
     "list": "potential",
     "needs": [
       "vodka",
