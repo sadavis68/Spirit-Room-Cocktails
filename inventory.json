@@ -1391,7 +1391,7 @@
       "name": "Pear Nectar",
       "category": "Juices, Fruit & Mixers",
       "kind": "bought",
-      "status": "in",
+      "status": "low",
       "aliases": [],
       "generic": false,
       "minor": false,
