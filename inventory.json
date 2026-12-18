@@ -1396,6 +1396,17 @@
       "generic": false,
       "minor": false,
       "notes": ""
+    },
+    {
+      "id": "pear-liquer-gfaqk",
+      "name": "Pear Liquer",
+      "category": "Liqueurs, Vermouth & Amari",
+      "kind": "bought",
+      "status": "in",
+      "aliases": [],
+      "generic": false,
+      "minor": false,
+      "notes": ""
     }
   ]
 }
