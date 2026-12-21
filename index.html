@@ -114,6 +114,14 @@
   .detail-ingredients { list-style: none; padding: 0; margin: 0; }
   .detail-ingredients li { padding: 3px 0; border-bottom: 1px dotted var(--border); }
   .detail-ingredients li:last-child { border-bottom: none; }
+  .scale-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 2px 0 8px; }
+  .scale-label { flex: 0 0 100%; font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: -2px; }
+  .scale-presets { display: inline-flex; }
+  .scale-bar .scale-chip { min-width: 40px; min-height: 36px; padding: 6px 8px; font-size: 14px; flex: 0 0 auto; }
+  .scale-bar .scale-chip.active { background: var(--gold-dim); color: #14100b; border-color: var(--gold-dim); font-weight: 600; }
+  .scale-input { width: 76px; padding: 6px 10px; text-align: center; }
+  .scale-hint { font-size: 12px; color: var(--text-faint); font-style: italic; margin: 0 0 6px; }
+  .scale-hint[hidden] { display: none; }
   .tasting-entry { border-left: 2px solid var(--gold-dim); padding: 6px 0 6px 12px; margin-bottom: 8px; }
   .tasting-entry .meta { font-size: 12px; color: var(--text-faint); }
   .star-row { display: flex; gap: 4px; font-size: 22px; margin-bottom: 8px; cursor: pointer; user-select: none; }
@@ -399,6 +407,140 @@
     return out + escapeHtml(x.slice(last));
   }
   // ----- FRACTIONS END -----
+  // ----- SCALING BEGIN -----
+  // Rescale one ingredient line for a different number of servings. View-only: nothing is saved.
+  // Handles whole numbers, decimals, fraction characters (1½), ranges (3-4), amounts with units
+  // (oz, dashes, tsp, ml...), plain counts (1 egg white), and "or ..." / "source: ..." amounts in
+  // brackets. Prep details in brackets (infusions, batches), ratios like 1:1, ages and proofs stay as written.
+  var SC_Q = "(?:\\d+(?:\\.\\d+)?[" + FRAC_GLYPH_CLASS + "]?|[" + FRAC_GLYPH_CLASS + "])";
+  var SC_SEP = "(?:\\s*[-–—]\\s*|\\s+to\\s+)";
+  var SC_RANGE = SC_Q + "(?:" + SC_SEP + SC_Q + ")?";
+  var SC_UNIT = "(?:fl\\.?\\s*oz|oz|ounces?|dash(?:es)?|drops?|pinch(?:es)?|splash(?:es)?|tsp|tbsp|teaspoons?|tablespoons?|cups?|bar\\s?spoons?|ml|cl|grams?|g)";
+  var SC_LEAD_UNIT = new RegExp("^(\\s*(?:optional\\s+)?~?)(" + SC_RANGE + ")(\\s*)(" + SC_UNIT + ")\\b(\\.?)", "i");
+  var SC_LEAD_COUNT = new RegExp("^(\\s*(?:optional\\s+)?~?)(" + SC_RANGE + ")(?=\\s+[A-Za-z])(?!\\s+(?:year|yr|proof)\\b)", "i");
+  var SC_INLINE = new RegExp("(^|[^\\w./:])(" + SC_RANGE + ")(\\s*)(" + SC_UNIT + ")\\b(\\.?)", "gi");
+  var SC_RANGE_PARTS = new RegExp("^(" + SC_Q + ")(?:(" + SC_SEP + ")(" + SC_Q + "))?$");
+  var SC_NUM = new RegExp("^(\\d+(?:\\.\\d+)?)?([" + FRAC_GLYPH_CLASS + "])?$");
+  var SC_PREP = /\b(infus\w*|steep\w*|simmer\w*|boil\w*|ferment\w*|strain\w*|batch|hrs?|hours?|days?|overnight)\b/i;
+  var SC_MIN = 0.25, SC_MAX = 100;
+  var SC_PLURALS = { dash: "dashes", drop: "drops", pinch: "pinches", splash: "splashes", cup: "cups", teaspoon: "teaspoons", tablespoon: "tablespoons", ounce: "ounces", gram: "grams", barspoon: "barspoons" };
+  var SC_NOUN_RE = /\b(egg whites?|egg yolks?|eggs?|raspberr(?:y|ies)|blackberr(?:y|ies)|blueberr(?:y|ies)|strawberr(?:y|ies)|cherr(?:y|ies)|wedges?|slices?|twists?|wheels?|sprigs?|leaf|leaves|peels?)\b/i;
+  var SC_NOUNS = [["egg white","egg whites"],["egg yolk","egg yolks"],["egg","eggs"],["raspberry","raspberries"],["blackberry","blackberries"],["blueberry","blueberries"],["strawberry","strawberries"],["cherry","cherries"],["wedge","wedges"],["slice","slices"],["twist","twists"],["wheel","wheels"],["sprig","sprigs"],["leaf","leaves"],["peel","peels"]];
+
+  function scParse(tok) {
+    var m = SC_NUM.exec(tok);
+    if (!m || (!m[1] && !m[2])) return NaN;
+    var v = m[1] ? parseFloat(m[1]) : 0;
+    if (m[2]) v += parseInt(GLYPH_TO_FRAC[m[2]][0], 10) / parseInt(GLYPH_TO_FRAC[m[2]][1], 10);
+    return v;
+  }
+  function scUnitClass(u) {
+    var k = String(u || "").toLowerCase().replace(/[\s.]+/g, "");
+    if (k === "oz" || k === "floz" || k === "ounce" || k === "ounces") return "oz";
+    if (/^(dash|dashes|drop|drops|pinch|pinches|splash|splashes)$/.test(k)) return "small";
+    if (/^(tsp|tbsp|teaspoon|teaspoons|tablespoon|tablespoons|cup|cups|barspoon|barspoons)$/.test(k)) return "spoon";
+    return "metric";
+  }
+  // Round to a step a bar can actually measure; never round a real amount down to nothing.
+  function scStep(v, cls) {
+    if (cls === "oz") return v < 0.375 ? 1 / 16 : v < 4 ? 1 / 8 : v < 16 ? 1 / 4 : v < 64 ? 1 / 2 : 1;
+    if (cls === "small") return v < 4 ? 1 / 2 : 1;
+    if (cls === "spoon") return v < 0.5 ? 1 / 8 : v < 4 ? 1 / 4 : v < 12 ? 1 / 2 : 1;
+    if (cls === "metric") return v < 1 ? 0.1 : v < 10 ? 0.5 : v < 100 ? 1 : v < 1000 ? 5 : 10;
+    return v < 2 ? 1 / 2 : 1;
+  }
+  function scRound(v, cls) {
+    var step = scStep(v, cls), r = Math.round(v / step + 1e-9) * step;
+    return r < step ? step : r;
+  }
+  function scFormat(v, cls) {
+    if (cls === "metric") return String(Math.round(v * 10) / 10);
+    var whole = Math.floor(v + 1e-9), n = Math.round((v - whole) * 16), d = 16;
+    if (n >= 16) { whole += 1; n = 0; }
+    if (n === 0) return String(whole);
+    while (n % 2 === 0) { n /= 2; d /= 2; }
+    var g = FRAC_TO_GLYPH[n + "/" + d];
+    if (g) return (whole ? String(whole) : "") + g;
+    return (whole ? whole + " " : "") + n + "/" + d;
+  }
+  function scScaleRange(range, f, cls) {
+    var m = SC_RANGE_PARTS.exec(range);
+    if (!m) return null;
+    var a = scParse(m[1]);
+    if (isNaN(a)) return null;
+    var lo = scRound(a * f, cls), loT = scFormat(lo, cls);
+    if (!m[3]) return { text: loT, hi: lo };
+    var b = scParse(m[3]);
+    if (isNaN(b)) return null;
+    var hi = scRound(b * f, cls), hiT = scFormat(hi, cls);
+    return { text: loT === hiT ? loT : loT + m[2] + hiT, hi: hi };
+  }
+  function scMatchCase(from, to) {
+    var c = from.charAt(0);
+    return (c !== c.toLowerCase()) ? to.charAt(0).toUpperCase() + to.slice(1) : to;
+  }
+  // 1 dash -> 2 dashes, 1½ dashes -> 1 dash; abbreviations (oz, tsp, ml) never change.
+  function scUnitWord(u, v) {
+    var key = String(u).toLowerCase().replace(/\s+/g, ""), sing = null;
+    Object.keys(SC_PLURALS).forEach(function(k) { if (key === k || key === SC_PLURALS[k]) sing = k; });
+    if (!sing) return u;
+    var w = v > 1 + 1e-9 ? SC_PLURALS[sing] : sing;
+    if (/\s/.test(u)) w = w.replace("barspoon", "bar spoon");
+    return scMatchCase(u, w);
+  }
+  // 1 whole egg -> 2 whole eggs, 2 egg whites -> 1 egg white (first listed food noun only).
+  function scCountNoun(rest, v) {
+    var cut = rest.indexOf("("), head = cut === -1 ? rest : rest.slice(0, cut), tail = cut === -1 ? "" : rest.slice(cut);
+    head = head.replace(SC_NOUN_RE, function(w) {
+      var key = w.toLowerCase(), out = w;
+      SC_NOUNS.forEach(function(p) { if (key === p[0] || key === p[1]) out = v > 1 + 1e-9 ? p[1] : p[0]; });
+      return scMatchCase(w, out);
+    });
+    return head + tail;
+  }
+  function scInText(text, f) {
+    return text.split(/(\([^()]*\))/).map(function(part) {
+      if (part.charAt(0) === "(" && SC_PREP.test(part)) return part;
+      return part.replace(SC_INLINE, function(m, pre, range, sp, unit, dot) {
+        var r = scScaleRange(range, f, scUnitClass(unit));
+        return r ? pre + r.text + sp + scUnitWord(unit, r.hi) + dot : m;
+      });
+    }).join("");
+  }
+  function scaleIngredient(line, f) {
+    var s = normalizeIngredient(line);
+    if (!(f > 0) || Math.abs(f - 1) < 1e-9) return s;
+    var m = SC_LEAD_UNIT.exec(s), r;
+    if (m) {
+      r = scScaleRange(m[2], f, scUnitClass(m[4]));
+      if (r) return m[1] + r.text + m[3] + scUnitWord(m[4], r.hi) + m[5] + scInText(s.slice(m[0].length), f);
+    }
+    m = SC_LEAD_COUNT.exec(s);
+    if (m) {
+      r = scScaleRange(m[2], f, "count");
+      if (r) return m[1] + r.text + scCountNoun(scInText(s.slice(m[0].length), f), r.hi);
+    }
+    return scInText(s, f);
+  }
+  // What the person typed in the servings box: 2, 0.5, 1/2, 1½, x3 ...
+  function scParseFactor(txt) {
+    var t = String(txt == null ? "" : txt).replace(/[x×]/gi, "").trim(), m;
+    if (!t) return NaN;
+    t = normalizeIngredient(t);
+    if (SC_NUM.test(t)) return scParse(t);
+    m = /^(\d+)\s*\/\s*(\d+)$/.exec(t);
+    if (m && parseInt(m[2], 10) > 0) return parseInt(m[1], 10) / parseInt(m[2], 10);
+    m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(t);
+    if (m && parseInt(m[3], 10) > 0) return parseInt(m[1], 10) + parseInt(m[2], 10) / parseInt(m[3], 10);
+    return NaN;
+  }
+  function scClamp(f) { return f < SC_MIN ? SC_MIN : f > SC_MAX ? SC_MAX : f; }
+  function scFactorText(f) { return String(Math.round(f * 100) / 100); }
+  function scFactorLabel(f) {
+    var eighths = Math.abs(f * 8 - Math.round(f * 8)) < 1e-9;
+    return (eighths ? scFormat(f, "oz") : scFactorText(f)) + (f <= 1 + 1e-9 ? " serving" : " servings");
+  }
+  // ----- SCALING END -----
   function menuStyleIngredient(s) {
     if (!s) return "";
     var cleaned = s.replace(/^(optional\s+)?[\d¼-¾⅐-⅞\/.\-\s]*\s*(oz|ounces?|dash(?:es)?|teaspoons?|tsp|tablespoons?|tbsp|cups?|drops?|pinch(?:es)?|splash(?:es)?|ml)\b\.?\s*(of\s+)?/i, "");
@@ -1625,7 +1767,19 @@
 
   function openDetailModal(c) {
     var rating = avgRating(c.tastingEntries);
-    var ingredientsHtml = (c.ingredients || []).map(function(i) { return "<li>" + fracHtml(i) + "</li>"; }).join("");
+    function ingredientsListHtml(f) {
+      return (c.ingredients || []).map(function(i) { return "<li>" + fracHtml(f === 1 ? i : scaleIngredient(i, f)) + "</li>"; }).join("");
+    }
+    var ingredientsHtml = ingredientsListHtml(1);
+    var scaleNow = 1;
+    var scaleBarHtml = (c.ingredients || []).some(function(i) { return scaleIngredient(i, 2) !== normalizeIngredient(i); }) ?
+      '<div class="scale-bar" id="scaleBar"><span class="scale-label">Servings</span>' +
+        '<span class="scale-presets" role="group" aria-label="Servings presets">' +
+        [0.5, 1, 2, 4, 8].map(function(p) {
+          return '<button type="button" class="seg-btn scale-chip' + (p === 1 ? ' active' : '') + '" data-scale="' + p + '" aria-pressed="' + (p === 1 ? 'true' : 'false') + '">' + (p === 0.5 ? '½' : p) + '</button>';
+        }).join("") + '</span>' +
+        '<input type="text" inputmode="decimal" id="scaleInput" class="scale-input" value="1" aria-label="Number of servings" autocomplete="off">' +
+      '</div><div class="scale-hint" id="scaleHint" hidden></div>' : '';
     var tastingHtml = (c.tastingEntries || []).slice().reverse().map(function(t) {
       var stars = t.rating ? starsHtml(t.rating) : "";
       var dateStr = t.date ? new Date(t.date).toLocaleDateString() : "";
@@ -1639,7 +1793,7 @@
           '<h2>' + escapeHtml(c.name || "Untitled") + '</h2>' +
           '<div style="color:var(--text-dim);font-style:italic;margin-bottom:14px;">' + escapeHtml(c.category || "") + ' · ' + escapeHtml(statusLabel(c.status)) + (listOf(c) === "potential" ? ' · Potential list' : '') + '</div>' +
           (c.spirit ? '<div class="detail-section"><div class="detail-label">Spirit</div><div class="detail-value">' + escapeHtml(c.spirit) + '</div></div>' : '') +
-          '<div class="detail-section"><div class="detail-label">Ingredients</div><ul class="detail-ingredients">' + (ingredientsHtml || '<li style="color:var(--text-faint);">None listed</li>') + '</ul></div>' +
+          '<div class="detail-section"><div class="detail-label">Ingredients</div>' + scaleBarHtml + '<ul class="detail-ingredients" id="ingList">' + (ingredientsHtml || '<li style="color:var(--text-faint);">None listed</li>') + '</ul></div>' +
           stockCheckHtml(c) +
           (c.method ? '<div class="detail-section"><div class="detail-label">Method</div><div class="detail-value">' + escapeHtml(c.method) + '</div></div>' : '') +
           (c.notes ? '<div class="detail-section"><div class="detail-label">Notes</div><div class="detail-value">' + escapeHtml(c.notes) + '</div></div>' : '') +
@@ -1662,6 +1816,36 @@
     document.getElementById("closeBtn").addEventListener("click", closeModal);
     document.getElementById("overlay").addEventListener("click", function(e) { if (e.target.id === "overlay") closeModal(); });
     document.getElementById("editBtn").addEventListener("click", function() { openEditModal(c); });
+    var scaleInputEl = document.getElementById("scaleInput");
+    if (scaleInputEl) {
+      var scaleHintEl = document.getElementById("scaleHint");
+      var applyScale = function(f, leaveInput) {
+        f = scClamp(f);
+        scaleNow = f;
+        document.getElementById("ingList").innerHTML = ingredientsListHtml(f);
+        Array.prototype.forEach.call(document.querySelectorAll("#scaleBar .scale-chip"), function(b) {
+          var on = Math.abs(parseFloat(b.getAttribute("data-scale")) - f) < 1e-9;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        if (Math.abs(f - 1) < 1e-9) { scaleHintEl.hidden = true; scaleHintEl.textContent = ""; }
+        else { scaleHintEl.hidden = false; scaleHintEl.textContent = "Scaled to " + scFactorLabel(f) + ". Method and notes keep their original amounts."; }
+        if (!leaveInput) scaleInputEl.value = scFactorText(f);
+      };
+      document.getElementById("scaleBar").addEventListener("click", function(e) {
+        var b = e.target.closest ? e.target.closest(".scale-chip") : null;
+        if (b) applyScale(parseFloat(b.getAttribute("data-scale")));
+      });
+      scaleInputEl.addEventListener("input", function() {
+        var v = scParseFactor(scaleInputEl.value);
+        if (v >= SC_MIN && v <= SC_MAX) applyScale(v, true);
+      });
+      scaleInputEl.addEventListener("change", function() {
+        var v = scParseFactor(scaleInputEl.value);
+        applyScale(isNaN(v) || v <= 0 ? scaleNow : v);
+      });
+      scaleInputEl.addEventListener("keydown", function(e) { if (e.key === "Enter") { e.preventDefault(); scaleInputEl.blur(); } });
+    }
     document.getElementById("moveBtn").addEventListener("click", function() {
       moveCocktailToList(c.id, listOf(c) === "potential" ? "menu" : "potential");
       closeModal();
