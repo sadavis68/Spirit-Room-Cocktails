@@ -854,33 +854,6 @@
     ]
   },
   {
-    "name": "Honey Whiskey Sour",
-    "category": "Bourbon & Rye Signatures",
-    "status": "draft",
-    "spirit": "Bourbon",
-    "ingredients": [
-      "2 oz bourbon",
-      "1½ oz Honey mix (1:1; source: ¾ oz honey)",
-      "¾ oz lemon juice",
-      "1 egg white (or 4-5 dashes of Fee Foam as a substitute)",
-      "Grated nutmeg for garnish"
-    ],
-    "method": "Combine all ingredients in a cocktail shaker. Add ice and shake. Strain back into the small tin of the shaker, remove the ice, and shake again. Double strain into a coupe. Garnish with grated nutmeg.",
-    "notes": "Basically a Gold Rush with egg white. The source uses ¾ oz plain honey, which doesn't dissolve well in a cold shaker. Your Honey mix is 1:1 honey and water, so 1½ oz of it carries the same ¾ oz of honey plus about ¾ oz water; expect a slightly looser drink. Untested here.",
-    "nameStory": "Working name. Needs a nautical name.",
-    "source": "Whisky Advocate, Winter 2026, p. 39 (cocktails beside a Dubai cheesecake dessert feature)",
-    "list": "potential",
-    "id": "honey-whiskey-sour",
-    "tastingEntries": [],
-    "needs": [
-      "bourbon",
-      "honey-mix",
-      "lemons",
-      "foam-agent",
-      "nutmeg"
-    ]
-  },
-  {
     "name": "Pistachio Boulevardier",
     "category": "Bourbon & Rye Signatures",
     "status": "draft",
