@@ -40,6 +40,9 @@
       repeating-linear-gradient(0deg, rgba(0,0,0,0.15) 0px, rgba(0,0,0,0.15) 1px, transparent 1px, transparent 3px);
     color: var(--text); font-family: var(--font-body); font-size: 17px; line-height: 1.5; min-height: 100vh;
   }
+  /* The fine scan-line texture suits the dark look but reads as stripes on the light background, so light themes skip it. */
+  :root[data-theme="light"] body { background-image: radial-gradient(ellipse at top, rgba(201,162,74,0.06), transparent 60%); }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) body { background-image: radial-gradient(ellipse at top, rgba(201,162,74,0.06), transparent 60%); } }
   header { padding: 28px 20px 18px; text-align: center; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, rgba(201,162,74,0.05), transparent); }
   header h1 { font-family: var(--font-head); font-weight: 700; letter-spacing: 0.06em; font-size: clamp(24px, 5vw, 34px); margin: 0 0 4px; color: var(--gold-bright); text-shadow: 0 0 20px rgba(201,162,74,0.25); }
   header .sub { color: var(--text-dim); font-style: italic; font-size: 15px; }
