@@ -939,25 +939,18 @@
     "status": "draft",
     "spirit": "Bourbon",
     "ingredients": [
-      "1½ oz bourbon (original: Pursuit Bourbon, 88 proof)",
-      "⅜ oz Sour Apple Pucker",
-      "¾ oz lemon juice",
-      "¾ oz simple syrup",
-      "¾ oz whole milk (clarifies the batch)",
-      "1 oz spiced red wine (for Option 1, see notes)",
+      "4 oz clarified sour apple batch (make ahead; recipe in method)",
+      "1 oz mulled wine (store-bought Glühwein works; see notes)",
       "3 dashes Fee Foam"
     ],
-    "method": "Make the batch ahead. Combine the bourbon, Sour Apple Pucker, lemon juice and simple syrup, add the milk, and let it sit for 24 hours. Strain through cheesecloth and refrigerate. To serve, pour 4 oz (120 ml) of the clarified batch into a goblet over a large ice sphere and top with 2 oz of wine foam. The original foam needs a siphon. For no-siphon versions, see Option 1 (Fee Foam shaker foam) and Option 2 (wine float) in the notes.",
-    "notes": "Not tasted yet. The source is a party batch: 960 ml Pursuit Bourbon (88 proof), 240 ml Sour Apple Pucker, 480 ml lemon juice, 480 ml simple syrup and 480 ml milk, about 2.6 L or roughly 22 drinks. The first five ingredient lines are one serving of that batch (about 4 oz / 120 ml), scaled down.\n\nOriginal wine foam (needs a whipping siphon, N2O chargers and a scale accurate to 0.1 g): 4 bottles red wine, 2 oranges and 2 apples sliced, 8 cinnamon sticks, 6 star anise, 10 cloves, 10 allspice berries, 400 g sugar. Bring to a boil, lower to a simmer, strain, then add agar agar at 1% of the strained volume. The printed recipe stops there. The usual method is to boil until the agar dissolves, chill until set, blend smooth, strain, and charge a siphon. Serve 2 oz (60 ml) of foam per drink.\n\nSpiced wine for the options below (a quarter of the original): 1 bottle red wine, ½ orange and ½ apple sliced, 2 cinnamon sticks, 1-2 star anise, 2-3 cloves, 2-3 allspice berries, ½ cup (100 g) sugar. Simmer gently for 20-30 minutes (my guess; the source gives no time), strain and cool. Taste it before using. The batch is already sweet and sour, so cut the sugar if the wine is too sweet.\n\nOption 1, shaker foam with Fee Foam (no siphon, replaces egg white): per drink, shake 1 oz cooled spiced wine with 3 dashes Fee Foam, first without ice for about 15 seconds, then with ice for about 10 seconds. Strain over the top of the drink. The label says 2 dashes, but some reviewers needed about double, and too much tastes chemical. Fee Foam gives a lighter head than egg white that fades sooner. If the head is thin, add a dash or use 1½ oz wine. Untested.\n\nOption 2, wine float: pour ½ oz spiced wine slowly over the back of a bar spoon so it sits on top. No foam texture. Whether it floats depends on density against the batch. If it sinks, cut the sugar in the spiced wine. Untested.",
+    "method": "Clarified sour apple batch (make at least 24 hours ahead)\nPrinted party batch: 960 ml bourbon (Pursuit, 88 proof), 240 ml Sour Apple Pucker, 480 ml lemon juice, 480 ml simple syrup, 480 ml milk. That is about 2.6 L, roughly 22 drinks.\n4-drink batch: 6 oz bourbon, 1½ oz Sour Apple Pucker, 3 oz lemon juice, 3 oz simple syrup, 3 oz milk. It makes about 4 servings, a little less after straining.\nCombine the bourbon, Sour Apple Pucker, lemon juice and simple syrup. Add the milk and let it sit for 24 hours. It will curdle, which is expected. Strain through cheesecloth and refrigerate.\n\nTo serve\nPour 4 oz (120 ml) of the clarified batch into a goblet over a large ice sphere and top with 2 oz (60 ml) of wine foam. The original foam needs a siphon. For no-siphon versions, see Option 1 (Fee Foam shaker foam) and Option 2 (wine float) in the notes.",
+    "notes": "Not tasted yet. Store-bought mulled wine such as Glühwein can replace the homemade spiced wine below. Serve it cold, not heated. It is usually sweetened already, so taste it first, since the batch is sweet and sour. A sweeter wine is also more likely to sink in Option 2, so a plain dry red may float better there.\n\nOriginal wine foam (needs a whipping siphon, N2O chargers and a scale accurate to 0.1 g): 4 bottles red wine, 2 oranges and 2 apples sliced, 8 cinnamon sticks, 6 star anise, 10 cloves, 10 allspice berries, 400 g sugar. Bring to a boil, lower to a simmer, strain, then add agar agar at 1% of the strained volume. The printed recipe stops there. The usual method is to boil until the agar dissolves, chill until set, blend smooth, strain, and charge a siphon. Serve 2 oz (60 ml) of foam per drink.\n\nHomemade spiced wine, if you would rather make it (a quarter of the original): 1 bottle red wine, ½ orange and ½ apple sliced, 2 cinnamon sticks, 1-2 star anise, 2-3 cloves, 2-3 allspice berries, ½ cup (100 g) sugar. Simmer gently for 20-30 minutes (my guess; the source gives no time), strain and cool. Taste it before using, and cut the sugar if it is too sweet.\n\nOption 1, shaker foam with Fee Foam (no siphon, replaces egg white): per drink, shake 1 oz cooled mulled wine with 3 dashes Fee Foam, first without ice for about 15 seconds, then with ice for about 10 seconds. Strain over the top of the drink. The label says 2 dashes, but some reviewers needed about double, and too much tastes chemical. Fee Foam gives a lighter head than egg white that fades sooner. If the head is thin, add a dash or use 1½ oz wine. Untested.\n\nOption 2, wine float: pour ½ oz mulled wine slowly over the back of a bar spoon so it sits on top. No foam texture. Whether it floats depends on density against the batch. If it sinks, use a drier, less sweet wine. Untested.",
     "nameStory": "Title as printed in the magazine, kept for now. Needs a nautical name.",
     "source": "Magazine feature (image upload)",
     "list": "potential",
     "id": "sorry-i-ruined-your-lives",
     "tastingEntries": [],
     "needs": [
-      "bourbon",
-      "lemons",
-      "simple-syrup",
       "foam-agent"
     ]
   }
