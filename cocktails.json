@@ -928,7 +928,7 @@
     ]
   },
   {
-    "name": "Jenn",
+    "name": "Ahoy, Jenn",
     "category": "Aperitif/Lowball",
     "status": "draft",
     "spirit": "None (liqueur-based, low-ABV)",
@@ -940,7 +940,7 @@
     ],
     "method": "Build over ice in a highball glass. Add the Chambord, limoncello and water, stir briefly, then top with ginger ale or club soda.",
     "notes": "Recipe as shared on a screenshot, ingredients only, so the glass and build method are assumed. Untested here. Ginger ale will make it sweeter; club soda keeps it drier and lighter. The 1 oz of water keeps it low-proof.",
-    "nameStory": "Named for Jenn, the owner's sister-in-law. Needs a nautical name.",
+    "nameStory": "Working name, not final. Named for Jenn, the owner's sister-in-law, with the same \"Ahoy\" greeting as Ahoy Molly. Other nautical options considered: Gennaker (a genoa/spinnaker hybrid sail), Jenny Haniver (sailors' dried-ray sea-monster curio), Genny (sailor slang for the genoa).",
     "source": "Recipe screenshot (user-supplied)",
     "id": "jenn",
     "tastingEntries": [],
