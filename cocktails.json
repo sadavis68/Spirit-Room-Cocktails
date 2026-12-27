@@ -930,7 +930,7 @@
   {
     "name": "Jenn",
     "category": "Aperitif/Lowball",
-    "status": "named",
+    "status": "draft",
     "spirit": "None (liqueur-based, low-ABV)",
     "ingredients": [
       "1 oz Chambord",
@@ -940,7 +940,7 @@
     ],
     "method": "Build over ice in a highball glass. Add the Chambord, limoncello and water, stir briefly, then top with ginger ale or club soda.",
     "notes": "Recipe as shared on a screenshot, ingredients only, so the glass and build method are assumed. Untested here. Ginger ale will make it sweeter; club soda keeps it drier and lighter. The 1 oz of water keeps it low-proof.",
-    "nameStory": "Named after Jenn.",
+    "nameStory": "Named for Jenn, the owner's sister-in-law. Needs a nautical name.",
     "source": "Recipe screenshot (user-supplied)",
     "id": "jenn",
     "tastingEntries": [],
